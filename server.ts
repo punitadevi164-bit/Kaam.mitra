@@ -287,24 +287,23 @@ Estimate realistic hours (1 to 10) and fair small-town Indian daily/task wage in
       res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
       res.setHeader('Service-Worker-Allowed', '/');
       res.setHeader('Cache-Control', 'no-cache');
-      res.send(`const CACHE_NAME = 'kaammitra-shell-v1';
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(['/manifest.json', '/pwa-192x192.png', '/pwa-512x512.png']).catch(() => {}))
-  );
-  self.skipWaiting();
-});
-self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
-});
-self.addEventListener('fetch', (event) => {
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request).catch(() => caches.match('/'))
-    );
-  }
-});
-`);
+      res.sendFile(path.join(__dirname, 'sw.js'));
+    });
+
+    app.get('/manifest.json', (_req, res) => {
+      res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(path.join(__dirname, 'manifest.json'));
+    });
+
+    app.get('/icon-192.png', (_req, res) => {
+      res.setHeader('Content-Type', 'image/png');
+      res.sendFile(path.join(__dirname, 'icon-192.png'));
+    });
+
+    app.get('/icon-512.png', (_req, res) => {
+      res.setHeader('Content-Type', 'image/png');
+      res.sendFile(path.join(__dirname, 'icon-512.png'));
     });
 
     const { createServer: createViteServer } = await import('vite');

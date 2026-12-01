@@ -1,0 +1,30 @@
+{
+  "id": "/",
+  "name": "KaamMitra",
+  "short_name": "KaamMitra",
+  "description": "छोटे शहरों और कस्बों के लिए 100% भरोसेमंद लोकल काम और रोज़गार ऐप।",
+  "theme_color": "#F97316",
+  "background_color": "#FFFFFF",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "hi",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "prefer_related_applications": false,
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
