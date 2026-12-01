@@ -1,0 +1,6 @@
+{
+  "name": "KaamMitra (काम-मित्र)",
+  "description": "छोटे शहरों और कस्बों के लिए लोकल काम और रोज़गार मार्केटप्लेस।",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

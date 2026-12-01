@@ -1,0 +1,414 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "KaamMitra worker or employer profile with skills, city, phone, ID verification, completed jobs count, and portfolio/shop photos.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["worker", "employer"]
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "primarySkill": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "completedJobsCount": {
+          "type": "integer",
+          "description": "Total verified completed jobs count."
+        },
+        "idVerified": {
+          "type": "boolean",
+          "description": "True when user has uploaded ID card or selfie for trust verification."
+        },
+        "idDocType": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "ratingAverage": {
+          "type": "number"
+        },
+        "ratingCount": {
+          "type": "integer"
+        },
+        "portfolioPhotos": {
+          "type": "array",
+          "description": "Up to 3 compressed JPEG data URLs of the user's past work or shop."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "role",
+        "city",
+        "primarySkill",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobListing": {
+      "title": "JobListing",
+      "description": "Hyper-local job posted by an employer with city/area and optional GPS coordinates.",
+      "type": "object",
+      "properties": {
+        "employerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "employerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "employerVerified": {
+          "type": "boolean"
+        },
+        "employerRating": {
+          "type": "number"
+        },
+        "employerCompletedJobs": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "cityArea": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "distanceKm": {
+          "type": "number"
+        },
+        "payRupees": {
+          "type": "integer"
+        },
+        "payUnit": {
+          "type": "string",
+          "enum": ["दिन", "घंटा", "काम"]
+        },
+        "estimatedHours": {
+          "type": "integer"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "shopPhotoUrl": {
+          "type": "string",
+          "maxLength": 140000
+        },
+        "isUrgent": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "filled", "closed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "employerId",
+        "employerName",
+        "employerVerified",
+        "title",
+        "category",
+        "cityArea",
+        "distanceKm",
+        "payRupees",
+        "payUnit",
+        "estimatedHours",
+        "isUrgent",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobContact": {
+      "title": "JobContact",
+      "description": "Employer phone number isolated from public job listings and readable only by signed-in users.",
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "employerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "employerPhone": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "jobId",
+        "employerId",
+        "employerPhone",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobApplication": {
+      "title": "JobApplication",
+      "description": "Worker application with 4-digit Start and End OTP verification.",
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jobTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "employerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "workerSkill": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "workerCity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "workerPhone": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "workerIdVerified": {
+          "type": "boolean"
+        },
+        "workerRating": {
+          "type": "number"
+        },
+        "workerPhotoUrl": {
+          "type": "string",
+          "maxLength": 140000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["applied", "shortlisted", "accepted", "in_progress", "completed", "hired", "rejected"]
+        },
+        "startOtp": {
+          "type": "string",
+          "pattern": "^[0-9]{4}$"
+        },
+        "endOtp": {
+          "type": "string",
+          "pattern": "^[0-9]{4}$"
+        },
+        "ratingGiven": {
+          "type": "integer"
+        },
+        "reviewComment": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "jobId",
+        "jobTitle",
+        "employerId",
+        "workerId",
+        "workerName",
+        "workerSkill",
+        "workerCity",
+        "workerPhone",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SafetyReport": {
+      "title": "SafetyReport",
+      "description": "User safety report flagging a suspicious or fake job listing or profile.",
+      "type": "object",
+      "properties": {
+        "reporterId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["job", "profile"]
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "reportedUserId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "reporterId",
+        "targetType",
+        "targetId",
+        "targetTitle",
+        "reason",
+        "status",
+        "createdAt"
+      ]
+    },
+    "MonetizationSettings": {
+      "title": "MonetizationSettings",
+      "description": "Global admin-controlled switch for Paid Mode (false by default = 100% free).",
+      "type": "object",
+      "properties": {
+        "isPaidMode": {
+          "type": "boolean"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["isPaidMode", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile with role, city, skill, phone, ID verification, completedJobsCount, and portfolioPhotos."
+    },
+    "/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/JobListing" },
+      "description": "Hyper-local job listings with city/area and optional GPS coordinates."
+    },
+    "/jobContacts/{jobId}": {
+      "schema": { "$ref": "#/entities/JobContact" },
+      "description": "Employer phone contact for each job, readable only by signed-in users."
+    },
+    "/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/JobApplication" },
+      "description": "Applications submitted by workers with 4-digit Start and End OTPs."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SafetyReport" },
+      "description": "Trust & safety reports submitted by authenticated users."
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/MonetizationSettings" },
+      "description": "App-wide monetization configuration (appSettings/monetization) writable only by verified app admin."
+    }
+  }
+}

@@ -1,0 +1,357 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAppAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'punitadevi164@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPhotoList(photos) {
+      return photos is list &&
+        photos.size() <= 3 &&
+        (photos.size() == 0 || (photos[0] is string && photos[0].size() <= 140000)) &&
+        (photos.size() < 2 || (photos[1] is string && photos[1].size() <= 140000)) &&
+        (photos.size() < 3 || (photos[2] is string && photos[2].size() <= 140000));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'role', 'city', 'primarySkill',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'role', 'city', 'primarySkill', 'phone',
+          'completedJobsCount', 'idVerified', 'idDocType',
+          'ratingAverage', 'ratingCount', 'portfolioPhotos',
+          'walletBalance', 'isPro', 'proPlan', 'proExpiresAtMs',
+          'accountCreatedAtMs', 'trialEndsAtMs',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.role in ['worker', 'employer'] &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+        data.primarySkill is string && data.primarySkill.size() >= 1 && data.primarySkill.size() <= 50 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 20)) &&
+        (!('completedJobsCount' in data) || (data.completedJobsCount is int && data.completedJobsCount >= 0 && data.completedJobsCount <= 100000)) &&
+        (!('idVerified' in data) || data.idVerified is bool) &&
+        (!('idDocType' in data) || (data.idDocType is string && data.idDocType.size() <= 40)) &&
+        (!('ratingAverage' in data) || ((data.ratingAverage is int || data.ratingAverage is float) && data.ratingAverage >= 0 && data.ratingAverage <= 5)) &&
+        (!('ratingCount' in data) || (data.ratingCount is int && data.ratingCount >= 0 && data.ratingCount <= 100000)) &&
+        (!('portfolioPhotos' in data) || isValidPhotoList(data.portfolioPhotos)) &&
+        (!('walletBalance' in data) || (data.walletBalance is int && data.walletBalance >= 0 && data.walletBalance <= 100000)) &&
+        (!('isPro' in data) || data.isPro is bool) &&
+        (!('proPlan' in data) || data.proPlan in ['none', 'worker_pro', 'employer_pro']) &&
+        (!('proExpiresAtMs' in data) || (data.proExpiresAtMs is int && data.proExpiresAtMs >= 0)) &&
+        (!('accountCreatedAtMs' in data) || (data.accountCreatedAtMs is int && data.accountCreatedAtMs >= 0)) &&
+        (!('trialEndsAtMs' in data) || (data.trialEndsAtMs is int && data.trialEndsAtMs >= 0)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidJobListing(data) {
+      return data.keys().hasAll([
+          'employerId', 'employerName', 'employerVerified', 'title', 'category',
+          'cityArea', 'distanceKm', 'payRupees', 'payUnit', 'estimatedHours',
+          'isUrgent', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'employerId', 'employerName', 'employerVerified', 'employerRating', 'employerCompletedJobs',
+          'title', 'category', 'cityArea', 'latitude', 'longitude', 'distanceKm', 'payRupees', 'payUnit',
+          'estimatedHours', 'description', 'shopPhotoUrl', 'isUrgent', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.employerId) &&
+        data.employerName is string && data.employerName.size() >= 1 && data.employerName.size() <= 80 &&
+        data.employerVerified is bool &&
+        (!('employerRating' in data) || ((data.employerRating is int || data.employerRating is float) && data.employerRating >= 0 && data.employerRating <= 5)) &&
+        (!('employerCompletedJobs' in data) || (data.employerCompletedJobs is int && data.employerCompletedJobs >= 0 && data.employerCompletedJobs <= 100000)) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+        data.cityArea is string && data.cityArea.size() >= 1 && data.cityArea.size() <= 80 &&
+        (!('latitude' in data) || ((data.latitude is int || data.latitude is float) && data.latitude >= -90 && data.latitude <= 90)) &&
+        (!('longitude' in data) || ((data.longitude is int || data.longitude is float) && data.longitude >= -180 && data.longitude <= 180)) &&
+        (data.distanceKm is int || data.distanceKm is float) && data.distanceKm >= 0 && data.distanceKm <= 20000 &&
+        data.payRupees is int && data.payRupees >= 50 && data.payRupees <= 100000 &&
+        data.payUnit in ['दिन', 'घंटा', 'काम'] &&
+        data.estimatedHours is int && data.estimatedHours >= 1 && data.estimatedHours <= 720 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 400)) &&
+        (!('shopPhotoUrl' in data) || (data.shopPhotoUrl is string && data.shopPhotoUrl.size() <= 140000)) &&
+        data.isUrgent is bool &&
+        data.status in ['open', 'filled', 'closed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidJobContact(data) {
+      return data.keys().hasAll([
+          'jobId', 'employerId', 'employerPhone', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'jobId', 'employerId', 'employerPhone', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.jobId) &&
+        isValidId(data.employerId) &&
+        data.employerPhone is string && data.employerPhone.size() >= 4 && data.employerPhone.size() <= 20 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidJobApplication(data) {
+      return data.keys().hasAll([
+          'jobId', 'jobTitle', 'employerId', 'workerId', 'workerName',
+          'workerSkill', 'workerCity', 'workerPhone', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'jobId', 'jobTitle', 'employerId', 'workerId', 'workerName',
+          'workerSkill', 'workerCity', 'workerPhone', 'workerIdVerified', 'workerRating',
+          'workerPhotoUrl', 'status', 'startOtp', 'endOtp', 'ratingGiven', 'reviewComment',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.jobId) &&
+        data.jobTitle is string && data.jobTitle.size() >= 1 && data.jobTitle.size() <= 120 &&
+        isValidId(data.employerId) &&
+        isValidId(data.workerId) &&
+        data.workerName is string && data.workerName.size() >= 1 && data.workerName.size() <= 80 &&
+        data.workerSkill is string && data.workerSkill.size() >= 1 && data.workerSkill.size() <= 50 &&
+        data.workerCity is string && data.workerCity.size() >= 1 && data.workerCity.size() <= 80 &&
+        data.workerPhone is string && data.workerPhone.size() >= 4 && data.workerPhone.size() <= 20 &&
+        (!('workerIdVerified' in data) || data.workerIdVerified is bool) &&
+        (!('workerRating' in data) || ((data.workerRating is int || data.workerRating is float) && data.workerRating >= 0 && data.workerRating <= 5)) &&
+        (!('workerPhotoUrl' in data) || (data.workerPhotoUrl is string && data.workerPhotoUrl.size() <= 140000)) &&
+        data.status in ['applied', 'shortlisted', 'accepted', 'in_progress', 'completed', 'hired', 'rejected'] &&
+        (!('startOtp' in data) || (data.startOtp is string && data.startOtp.size() == 4 && data.startOtp.matches('^[0-9]{4}$'))) &&
+        (!('endOtp' in data) || (data.endOtp is string && data.endOtp.size() == 4 && data.endOtp.matches('^[0-9]{4}$'))) &&
+        (!('ratingGiven' in data) || (data.ratingGiven is int && data.ratingGiven >= 1 && data.ratingGiven <= 5)) &&
+        (!('reviewComment' in data) || (data.reviewComment is string && data.reviewComment.size() <= 300)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSafetyReport(data) {
+      return data.keys().hasAll([
+          'reporterId', 'targetType', 'targetId', 'targetTitle',
+          'reason', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'reporterId', 'targetType', 'targetId', 'targetTitle',
+          'reportedUserId', 'reason', 'details', 'status', 'createdAt'
+        ]) &&
+        isValidId(data.reporterId) &&
+        data.reporterId == request.auth.uid &&
+        data.targetType in ['job', 'profile'] &&
+        isValidId(data.targetId) &&
+        data.targetTitle is string && data.targetTitle.size() >= 1 && data.targetTitle.size() <= 120 &&
+        (!('reportedUserId' in data) || isValidId(data.reportedUserId)) &&
+        data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 120 &&
+        (!('details' in data) || (data.details is string && data.details.size() <= 400)) &&
+        data.status == 'submitted' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMonetizationSettings(data) {
+      return data.keys().hasAll(['isPaidMode', 'updatedAt']) &&
+        data.keys().hasOnly(['isPaidMode', 'updatedBy', 'updatedAt']) &&
+        data.isPaidMode is bool &&
+        (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 120)) &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Users Collection (Strict PII Isolation: Owner-Only) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isVerifiedUser() && isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        (!('completedJobsCount' in incoming()) || incoming().completedJobsCount == 0) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerifiedUser() && isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Profile Details, ID Verification & Portfolio/Shop Photos Update
+          (incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'city', 'primarySkill', 'phone', 'idVerified', 'idDocType', 'portfolioPhotos', 'updatedAt'])) ||
+          // Action 2: Sync Completed Jobs Count
+          (incoming().diff(existing()).affectedKeys().hasOnly(['completedJobsCount', 'updatedAt']) &&
+            incoming().completedJobsCount >= 0)
+        );
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // --- Jobs Collection ---
+    match /jobs/{jobId} {
+      allow get: if isValidId(jobId) && (
+        existing().status == 'open' || (isSignedIn() && existing().employerId == request.auth.uid) || isAppAdmin()
+      );
+      allow list: if resource.data.status == 'open' || (isSignedIn() && resource.data.employerId == request.auth.uid) || isAppAdmin();
+      allow create: if isValidId(jobId) && isVerifiedUser() &&
+        isValidJobListing(incoming()) &&
+        incoming().employerId == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(jobId) && isVerifiedUser() &&
+        isValidJobListing(incoming()) &&
+        existing().employerId == request.auth.uid &&
+        existing().status != 'closed' &&
+        incoming().employerId == existing().employerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'cityArea', 'payRupees', 'payUnit',
+            'estimatedHours', 'description', 'shopPhotoUrl', 'isUrgent', 'updatedAt'
+          ])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+            incoming().status in ['open', 'filled', 'closed'])
+        );
+      allow delete: if isValidId(jobId) && isSignedIn() && (existing().employerId == request.auth.uid || isAppAdmin());
+    }
+
+    // --- Job Contacts Collection (Phone/WhatsApp isolated from unauthenticated View-Only guests) ---
+    match /jobContacts/{jobId} {
+      allow get: if isValidId(jobId) && isSignedIn();
+      allow list: if (isSignedIn() && resource.data.employerId == request.auth.uid) || isAppAdmin();
+      allow create: if isValidId(jobId) && isVerifiedUser() &&
+        isValidJobContact(incoming()) &&
+        incoming().jobId == jobId &&
+        incoming().employerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(jobId) && isVerifiedUser() &&
+        isValidJobContact(incoming()) &&
+        existing().employerId == request.auth.uid &&
+        incoming().jobId == existing().jobId &&
+        incoming().employerId == existing().employerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(jobId) && isSignedIn() && (existing().employerId == request.auth.uid || isAppAdmin());
+    }
+
+    // --- Applications Collection ---
+    match /applications/{applicationId} {
+      allow get: if isValidId(applicationId) && isSignedIn() && (
+        existing().workerId == request.auth.uid || existing().employerId == request.auth.uid || isAppAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.workerId == request.auth.uid || resource.data.employerId == request.auth.uid || isAppAdmin()
+      );
+      allow create: if isValidId(applicationId) && isVerifiedUser() &&
+        isValidJobApplication(incoming()) &&
+        incoming().workerId == request.auth.uid &&
+        incoming().status == 'applied' &&
+        !('startOtp' in incoming()) &&
+        !('endOtp' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/jobs/$(incoming().jobId)) &&
+        get(/databases/$(database)/documents/jobs/$(incoming().jobId)).data.status == 'open' &&
+        get(/databases/$(database)/documents/jobs/$(incoming().jobId)).data.employerId == incoming().employerId;
+      allow update: if isValidId(applicationId) && isVerifiedUser() &&
+        isValidJobApplication(incoming()) &&
+        existing().employerId == request.auth.uid &&
+        existing().status in ['applied', 'shortlisted', 'accepted', 'in_progress', 'completed'] &&
+        incoming().jobId == existing().jobId &&
+        incoming().employerId == existing().employerId &&
+        incoming().workerId == existing().workerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Accept worker and assign 4-digit Start & End OTPs
+          (existing().status in ['applied', 'shortlisted'] &&
+            incoming().status == 'accepted' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'startOtp', 'endOtp', 'updatedAt']) &&
+            'startOtp' in incoming() && 'endOtp' in incoming()) ||
+          // Action 2: Start or Complete job via OTP verification, or Reject/Shortlist
+          (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) && (
+            (existing().status == 'accepted' && incoming().status == 'in_progress') ||
+            (existing().status == 'in_progress' && incoming().status == 'completed') ||
+            (existing().status in ['applied', 'shortlisted'] && incoming().status in ['shortlisted', 'rejected'])
+          )) ||
+          // Action 3: Employer submits 5-Star Rating & Review after job completion
+          (existing().status == 'completed' &&
+            !('ratingGiven' in existing()) &&
+            incoming().status == 'completed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['ratingGiven', 'reviewComment', 'updatedAt']) &&
+            'ratingGiven' in incoming())
+        );
+      allow delete: if isValidId(applicationId) && isSignedIn() && (
+        existing().workerId == request.auth.uid || existing().employerId == request.auth.uid || isAppAdmin()
+      );
+    }
+
+    // --- Safety Reports Collection ---
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (existing().reporterId == request.auth.uid || isAppAdmin());
+      allow list: if isSignedIn() && (resource.data.reporterId == request.auth.uid || isAppAdmin());
+      allow create: if isValidId(reportId) && isVerifiedUser() &&
+        isValidSafetyReport(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(reportId) && isSignedIn() && (existing().reporterId == request.auth.uid || isAppAdmin());
+    }
+
+    // --- Legacy Collections Cleanup Support for Account Deletion & Admin Reset ---
+    match /microTaskCompletions/{completionId} {
+      allow get: if isValidId(completionId) && isSignedIn() && (existing().userId == request.auth.uid || isAppAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAppAdmin());
+      allow delete: if isValidId(completionId) && isSignedIn() && (existing().userId == request.auth.uid || isAppAdmin());
+    }
+
+    match /subscriptions/{subscriptionId} {
+      allow get: if isValidId(subscriptionId) && isSignedIn() && (existing().userId == request.auth.uid || isAppAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAppAdmin());
+      allow delete: if isValidId(subscriptionId) && isSignedIn() && (existing().userId == request.auth.uid || isAppAdmin());
+    }
+
+    // --- Global App Settings (Monetization Toggle: Admin-Only Write) ---
+    match /appSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'monetization';
+      allow list: if false;
+      allow create: if isValidId(settingId) && settingId == 'monetization' && isAppAdmin() &&
+        isValidMonetizationSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && settingId == 'monetization' && isAppAdmin() &&
+        isValidMonetizationSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // --- Connection Check ---
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+  }
+}
